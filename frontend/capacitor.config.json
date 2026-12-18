@@ -1,0 +1,14 @@
+{
+  "appId": "pe.fotoarte.app",
+  "appName": "Foto Arte",
+  "webDir": "../mobile/inicio",
+  "server": {
+    "url": "https://xn--fotoartepiin-jhb.online",
+    "errorPath": "index.html"
+  },
+  "android": {
+    "path": "../mobile/android",
+    "adjustMarginsForEdgeToEdge": "auto",
+    "backgroundColor": "#0a0a0c"
+  }
+}

@@ -1,0 +1,54 @@
+server:
+  port: 8082
+
+decolecta:
+  api-key: ${DECOLECTA_API_KEY:}
+
+# Boletas y facturas electrónicas. Sin configurar nada usa el servicio beta de
+# SUNAT (gratis, sin valor tributario). Para emitir de verdad: RUC, razón social,
+# usuario y clave SOL, certificado .p12 y la URL de producción.
+facturacion:
+  activa: ${FACTURACION_ACTIVA:true}
+  url: ${FACTURACION_URL:https://e-beta.sunat.gob.pe/ol-ti-itcpfegem-beta/billService}
+  ruc: ${FACTURACION_RUC:20000000001}
+  razon-social: ${FACTURACION_RAZON_SOCIAL:FOTO ARTE}
+  direccion: ${FACTURACION_DIRECCION:Atahualpa 483, Chiclayo}
+  usuario: ${FACTURACION_USUARIO:MODDATOS}
+  clave: ${FACTURACION_CLAVE:MODDATOS}
+  certificado: ${FACTURACION_CERTIFICADO:}
+  certificado-clave: ${FACTURACION_CERTIFICADO_CLAVE:}
+
+spring:
+  application:
+    name: fotoarte-backend
+
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 510MB
+      resolve-lazily: true
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/fotoarte_db}
+    username: ${SPRING_DATASOURCE_USERNAME:fotoarte}
+    # Sin valor por defecto: hay que inyectar SPRING_DATASOURCE_PASSWORD
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+  jpa:
+    # El esquema vive en database/*.sql → Hibernate no lo toca
+    hibernate:
+      ddl-auto: none
+    properties:
+      # las sesiones sin fecha van primero (PostgreSQL las pondría al final)
+      hibernate.order_by.default_null_ordering: first
+    open-in-view: false
+
+jwt:
+  # Sin valor por defecto: hay que inyectar SPRING_JWT_SECRET (si no, no arranca)
+  secret: ${SPRING_JWT_SECRET}
+  expiracion-ms: 28800000   # 8 horas
+
+logging:
+  level:
+    pe.fotoarte: INFO
+    org.hibernate.SQL: WARN

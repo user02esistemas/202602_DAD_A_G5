@@ -1,0 +1,110 @@
+name: fotoarte
+
+services:
+  # ─────────────────────────────────────────────
+  #  PostgreSQL 18  →  fotoarte_db   (va en el SSD)
+  # ─────────────────────────────────────────────
+  db:
+    image: postgres:18-alpine
+    container_name: fotoarte_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fotoarte_db
+      POSTGRES_USER: fotoarte
+      # Sin valor por defecto: las claves viven SOLO en .env (no se sube a git)
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # Los .sql de database/ se ejecutan en orden sólo con el volumen vacío
+      - ../database:/docker-entrypoint-initdb.d:ro
+    # Solo localhost: NO se expone a la red
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      # por TCP: durante la carga inicial sólo escucha el socket local
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fotoarte -d fotoarte_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    mem_limit: 512m
+    cpus: 3.0
+
+  # ─────────────────────────────────────────────
+  #  Spring Boot (Java 21)  →  API REST + JWT
+  #  NO se expone al exterior: solo nginx lo llama
+  # ─────────────────────────────────────────────
+  backend:
+    build: ../backend
+    container_name: fotoarte_app
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/fotoarte_db
+      SPRING_DATASOURCE_USERNAME: fotoarte
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      # «hoy» y las fechas de cobro son las del estudio, no las de UTC
+      TZ: America/Lima
+      SPRING_JWT_SECRET: ${JWT_SECRET}
+      CLAVES_SECRETO: ${CLAVES_SECRETO:-}
+      DECOLECTA_API_KEY: ${DECOLECTA_API_KEY:-}
+      # Correo para el código de «¿Olvidaste tu contraseña?» (vacío = sin envío por correo)
+      SPRING_MAIL_HOST: ${SMTP_HOST:-}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USUARIO:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_CLAVE:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      # Fotos y PDFs → HDD (/datos)
+      FOTOARTE_ALMACEN: /datos/fotoarte
+    volumes:
+      - /datos/fotoarte:/datos/fotoarte
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 768m
+    cpus: 4.0
+
+  # ─────────────────────────────────────────────
+  #  React  →  build estático servido por Nginx
+  #  Solo lo llama el proxy; NO se expone al exterior
+  # ─────────────────────────────────────────────
+  frontend:
+    build: ../frontend
+    container_name: fotoarte_nginx
+    restart: unless-stopped
+    # ports: 8081 solo para pruebas en local
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - backend
+    mem_limit: 64m
+    cpus: 1.0
+
+  # ─────────────────────────────────────────────
+  #  PROXY PÚBLICO — Caddy
+  #  Únicos puertos abiertos: 80 y 443
+  #  HTTPS lo termina Cloudflare Tunnel
+  # ─────────────────────────────────────────────
+  proxy:
+    image: caddy:2
+    container_name: fotoarte_proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # certificados Let's Encrypt
+      - caddy_config:/config
+    depends_on:
+      - frontend
+    mem_limit: 64m
+    cpus: 1.0
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

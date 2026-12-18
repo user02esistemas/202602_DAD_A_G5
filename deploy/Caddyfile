@@ -1,0 +1,20 @@
+# ------------------------------------------------------------
+#  PROXY PÚBLICO — fotoartepiñin.online
+#  Recibe el tráfico desde Cloudflare Tunnel y lo reparte.
+#  El HTTPS real lo termina Cloudflare (el túnel es saliente).
+# ------------------------------------------------------------
+
+:80 {
+	encode gzip
+
+	# Seguridad básica
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	# React (Nginx) — a su vez hace de proxy de /api → backend:8082
+	reverse_proxy frontend:80
+}

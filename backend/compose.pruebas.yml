@@ -1,0 +1,45 @@
+name: fotoarte-galerias-pg18-pruebas
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: fotoarte_db
+      POSTGRES_USER: fotoarte
+      POSTGRES_PASSWORD: ${FOTOARTE_CLAVE_PRUEBAS:?}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    ports:
+      - "127.0.0.1:15436:5432"
+    volumes:
+      - pg_pruebas:/var/lib/postgresql
+      - ../database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=\"$$POSTGRES_PASSWORD\" psql -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -c 'SELECT galeria_estado FROM sesiones LIMIT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 5s
+
+  maven:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /fuentes
+    command: ["mvn", "-B", "test"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/fotoarte_db
+      SPRING_DATASOURCE_USERNAME: fotoarte
+      SPRING_DATASOURCE_PASSWORD: ${FOTOARTE_CLAVE_PRUEBAS:?}
+      SPRING_JWT_SECRET: ${FOTOARTE_JWT_PRUEBAS:?}
+      FOTOARTE_ALMACEN: /tmp/almacen-pruebas
+      FACTURACION_ACTIVA: "false"
+      TZ: America/Lima
+    volumes:
+      - .:/fuentes
+      - maven_pruebas:/root/.m2
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pg_pruebas:
+  maven_pruebas:
