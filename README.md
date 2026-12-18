@@ -135,7 +135,7 @@ mvn test
 
 ## Documentos
 
-- [Informe del Producto Académico Final (Word)](docs/entrega/Informe_EP_FOTOARTE_GRUPO05.docx)
+- Informe del Producto Académico Final: [PDF](docs/entrega/Informe_EP_FOTOARTE_GRUPO05.pdf) · [Word](docs/entrega/Informe_EP_FOTOARTE_GRUPO05.docx)
 - [Diapositivas de la exposición](docs/entrega/Diapositivas_EP_FOTOARTE_GRUPO05.pdf)
 - [Guion del video](docs/entrega/Guion_Video_FOTOARTE_GRUPO05.pdf)
 
